@@ -64,12 +64,12 @@ class AppDatabase {
     await db.insert('accounts', {'name': 'Mobile Wallet', 'type': 'mobile_wallet', 'balance': 0});
   }
 
-  Future<List>> getAccounts() async {
+  Future<List<Map<String, dynamic>>> getAccounts() async {
     final db = await database;
     return db.query('accounts', orderBy: 'id ASC');
   }
 
-  Future<List>> getRecentTransactions({int limit = 30}) async {
+  Future<List<Map<String, dynamic>>> getRecentTransactions({int limit = 30}) async {
     final db = await database;
     return db.rawQuery(
       '''
@@ -127,7 +127,7 @@ class AppDatabase {
     });
   }
 
-  Future> getDashboardTotals() async {
+  Future<Map<String, double>> getDashboardTotals() async {
     final db = await database;
     final incomeRes = await db.rawQuery(
       "SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE type = 'income'",

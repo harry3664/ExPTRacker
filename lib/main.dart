@@ -39,8 +39,8 @@ class HomeDashboard extends StatefulWidget {
 
 class _HomeDashboardState extends State<HomeDashboard> {
   Map<String, double> totals = {'income': 0, 'expense': 0, 'balance': 0};
-  List> accounts = [];
-  List> transactions = [];
+  List<Map<String, dynamic>> accounts = [];
+  List<Map<String, dynamic>> transactions = [];
   bool loading = true;
 
   @override

@@ -69,13 +69,16 @@ class AppDatabase {
 
   Future<List>> getRecentTransactions({int limit = 30}) async {
     final db = await database;
-    return db.rawQuery('''
+    return db.rawQuery(
+      '''
       SELECT t.*, a.name AS account_name
       FROM transactions t
       LEFT JOIN accounts a ON t.account_id = a.id
       ORDER BY t.id DESC
       LIMIT ?
-    ''', [limit]);
+      ''',
+      [limit],
+    );
   }
 
   Future<void> addTransaction({

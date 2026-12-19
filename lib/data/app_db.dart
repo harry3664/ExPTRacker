@@ -1,3 +1,5 @@
+mkdir -p lib/data
+cat << 'EOF' > lib/data/app_db.dart
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -142,3 +144,4 @@ class AppDatabase {
     };
   }
 }
+EOF

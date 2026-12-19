@@ -120,7 +120,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<int>(
-                initialValue: selectedAccountId,
+                value: selectedAccountId,
                 decoration: const InputDecoration(
                   labelText: 'Account',
                   border: OutlineInputBorder(),

@@ -54,6 +54,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
     final t = await AppDatabase.instance.getDashboardTotals();
     final acc = await AppDatabase.instance.getAccounts();
     final tx = await AppDatabase.instance.getRecentTransactions();
+    if (!mounted) return;
     setState(() {
       totals = t;
       accounts = acc;
@@ -104,22 +105,33 @@ class _HomeDashboardState extends State<HomeDashboard> {
               TextField(
                 controller: amountCtrl,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Amount', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'Amount',
+                  border: OutlineInputBorder(),
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: categoryCtrl,
-                decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  border: OutlineInputBorder(),
+                ),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<int>(
-                value: selectedAccountId,
-                decoration: const InputDecoration(labelText: 'Account', border: OutlineInputBorder()),
+                initialValue: selectedAccountId,
+                decoration: const InputDecoration(
+                  labelText: 'Account',
+                  border: OutlineInputBorder(),
+                ),
                 items: accounts
-                    .map((a) => DropdownMenuItem<int>(
-                          value: a['id'] as int,
-                          child: Text(a['name'].toString()),
-                        ))
+                    .map(
+                      (a) => DropdownMenuItem<int>(
+                        value: a['id'] as int,
+                        child: Text(a['name'].toString()),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setModalState(() => selectedAccountId = v);
@@ -128,7 +140,10 @@ class _HomeDashboardState extends State<HomeDashboard> {
               const SizedBox(height: 10),
               TextField(
                 controller: noteCtrl,
-                decoration: const InputDecoration(labelText: 'Note (optional)', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'Note (optional)',
+                  border: OutlineInputBorder(),
+                ),
               ),
               const SizedBox(height: 14),
               FilledButton(
@@ -138,7 +153,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   await AppDatabase.instance.addTransaction(
                     type: type,
                     amount: amt,
-                    category: categoryCtrl.text.trim().isEmpty ? 'General' : categoryCtrl.text.trim(),
+                    category: categoryCtrl.text.trim().isEmpty
+                        ? 'General'
+                        : categoryCtrl.text.trim(),
                     accountId: selectedAccountId,
                     note: noteCtrl.text.trim(),
                   );
@@ -152,6 +169,10 @@ class _HomeDashboardState extends State<HomeDashboard> {
         ),
       ),
     );
+
+    amountCtrl.dispose();
+    categoryCtrl.dispose();
+    noteCtrl.dispose();
   }
 
   @override
@@ -214,24 +235,36 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text('Accounts', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Text(
+                  'Accounts',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: accounts
-                      .map((a) => Chip(
-                            label: Text('${a['name']}: ${(a['balance'] as num).toStringAsFixed(2)}'),
-                          ))
+                      .map(
+                        (a) => Chip(
+                          label: Text(
+                            '${a['name']}: ${(a['balance'] as num).toStringAsFixed(2)}',
+                          ),
+                        ),
+                      )
                       .toList(),
                 ),
                 const SizedBox(height: 16),
-                const Text('Recent Transactions', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Text(
+                  'Recent Transactions',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
                 const SizedBox(height: 6),
                 if (transactions.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Center(child: Text('No transactions yet. Tap Income or Expense.')),
+                    child: Center(
+                      child: Text('No transactions yet. Tap Income or Expense.'),
+                    ),
                   )
                 else
                   ...transactions.map((tx) {
@@ -242,7 +275,11 @@ class _HomeDashboardState extends State<HomeDashboard> {
                         color: isIncome ? Colors.green : Colors.red,
                       ),
                       title: Text('${tx['category']} • ${tx['account_name'] ?? ''}'),
-                      subtitle: Text((tx['note'] ?? '').toString().isEmpty ? tx['occurred_at'].toString().substring(0, 10) : tx['note'].toString()),
+                      subtitle: Text(
+                        (tx['note'] ?? '').toString().isEmpty
+                            ? tx['occurred_at'].toString().substring(0, 10)
+                            : tx['note'].toString(),
+                      ),
                       trailing: Text(
                         '${isIncome ? '+' : '-'}${(tx['amount'] as num).toStringAsFixed(2)}',
                         style: TextStyle(

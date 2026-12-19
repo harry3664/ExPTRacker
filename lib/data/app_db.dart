@@ -29,7 +29,7 @@ class AppDatabase {
       CREATE TABLE accounts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        type TEXT NOT NULL,          -- cash, bank, card, mobile_wallet
+        type TEXT NOT NULL,
         balance REAL NOT NULL DEFAULT 0,
         currency TEXT NOT NULL DEFAULT 'BDT'
       )
@@ -38,24 +38,13 @@ class AppDatabase {
     await db.execute('''
       CREATE TABLE transactions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        type TEXT NOT NULL,          -- income, expense
+        type TEXT NOT NULL,
         amount REAL NOT NULL,
         category TEXT NOT NULL,
         account_id INTEGER NOT NULL,
         note TEXT,
-        receipt_path TEXT,
         occurred_at TEXT NOT NULL,
-        is_recurring INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (account_id) REFERENCES accounts (id)
-      )
-    ''');
-
-    await db.execute('''
-      CREATE TABLE budgets (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        category TEXT NOT NULL,
-        period TEXT NOT NULL,        -- daily, weekly, monthly
-        limit_amount REAL NOT NULL
       )
     ''');
 
@@ -64,15 +53,73 @@ class AppDatabase {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         target_amount REAL NOT NULL,
-        saved_amount REAL NOT NULL DEFAULT 0,
-        target_date TEXT
+        saved_amount REAL NOT NULL DEFAULT 0
       )
     ''');
 
-    // Default starter accounts
     await db.insert('accounts', {'name': 'Cash Wallet', 'type': 'cash', 'balance': 0});
     await db.insert('accounts', {'name': 'Bank Account', 'type': 'bank', 'balance': 0});
     await db.insert('accounts', {'name': 'Mobile Wallet', 'type': 'mobile_wallet', 'balance': 0});
+  }
+
+  Future<List>> getAccounts() async {
+    final db = await database;
+    return db.query('accounts', orderBy: 'id ASC');
+  }
+
+  Future<List>> getRecentTransactions({int limit = 30}) async {
+    final db = await database;
+    return db.rawQuery('''
+      SELECT t.*, a.name AS account_name
+      FROM transactions t
+      LEFT JOIN accounts a ON t.account_id = a.id
+      ORDER BY t.id DESC
+      LIMIT ?
+    ''', [limit]);
+  }
+
+  Future<void> addTransaction({
+    required String type,
+    required double amount,
+    required String category,
+    required int accountId,
+    String? note,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.insert('transactions', {
+        'type': type,
+        'amount': amount,
+        'category': category,
+        'account_id': accountId,
+        'note': note ?? '',
+        'occurred_at': DateTime.now().toIso8601String(),
+      });
+
+      final delta = type == 'income' ? amount : -amount;
+      await txn.rawUpdate(
+        'UPDATE accounts SET balance = balance + ? WHERE id = ?',
+        [delta, accountId],
+      );
+    });
+  }
+
+  Future<void> deleteTransaction(int id) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final rows = await txn.query('transactions', where: 'id = ?', whereArgs: [id]);
+      if (rows.isEmpty) return;
+      final tx = rows.first;
+      final amount = (tx['amount'] as num).toDouble();
+      final accountId = tx['account_id'] as int;
+      final revertDelta = tx['type'] == 'income' ? -amount : amount;
+
+      await txn.rawUpdate(
+        'UPDATE accounts SET balance = balance + ? WHERE id = ?',
+        [revertDelta, accountId],
+      );
+      await txn.delete('transactions', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   Future> getDashboardTotals() async {
